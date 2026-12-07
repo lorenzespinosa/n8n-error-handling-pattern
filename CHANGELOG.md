@@ -7,6 +7,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Changed
+- README now lists what is implemented and what is not, including two retry loop issues to fix before use, and the checks that were run.
 - Clarified that the workflows are examples, corrected queue/masking descriptions, and removed unsupported production and client-result claims.
 
 ## [0.1.0] - 2024-08-15

@@ -1,99 +1,86 @@
 # n8n-error-handling-pattern
 
-> Example n8n workflow files for retry, fallback paths, dead-letter review and event logging. Configure credentials and test in your own environment before use.
+Example n8n workflows for retry with backoff, a fallback path, a dead-letter review sheet and audit logging with basic masking. Configure credentials and test in your own n8n before use.
 
-**Format:** n8n workflow JSON | **License:** MIT | **Status:** Example code
+## Who it is for
 
----
-
-## What It Does
-
-This repo provides reusable error handling sub-workflows you can import into any n8n instance:
-
-- **Retry with exponential backoff** — 3 retries with an example exponential delay
-- **Dead-letter queue** — failed items sent to an example Google Sheets review queue
-- **Fallback path** — graceful degradation when a downstream service is unavailable
-- **Audit logging** — Example event records; review sensitive fields and access before use
-
-## Quick Start
-
-```bash
-# Clone and explore
-git clone https://github.com/lorenzespinosa/n8n-error-handling-pattern.git
-cd n8n-error-handling-pattern
-
-# Import any workflow into n8n
-# 1. Open n8n → Settings → Import from file
-# 2. Select a JSON from workflows/
-# 3. Configure credential placeholders
-# 4. Test with matching payloads from payloads/
-```
-
-## Architecture
-
-```mermaid
-flowchart TD
-    A[Trigger] --> B[Main Logic]
-    B --> C{Success?}
-    C -->|Yes| D[Continue]
-    C -->|No| E[Retry Handler]
-    E --> F{Retries Left?}
-    F -->|Yes| B
-    F -->|No| G[Dead-Letter Queue]
-    G --> H[Slack Alert]
-    G --> I[Audit Log]
-```
-
-## How to Import
-
-1. Download any workflow JSON from the `workflows/` directory
-2. In n8n: **Settings → Workflow Templates → Import from file**
-3. Configure the credential placeholders listed in each workflow's README section
-4. Set `active: true` only after testing with sample payloads from `payloads/`
+n8n builders who want separate, small workflows they can study or call from their own workflows when an API call fails.
 
 ## Workflows
 
-| File | Pattern | Description |
-|------|---------|-------------|
-| `retry-with-backoff.json` | Retry + Backoff | 3 retries with exponential delay (1s/2s/4s) |
-| `dead-letter-queue.json` | Dead-Letter Queue | Failed items logged for manual review |
-| `fallback-path.json` | Fallback Path | Primary → secondary → cached default |
-| `audit-logging.json` | Audit Logging | Example event records requiring review |
-| `production-error-handler.json` | Combined example | Combines the pattern files via sub-workflows |
+| File | What it does |
+|---|---|
+| `retry-with-backoff.json` | Calls an HTTP endpoint, retries up to 3 times with a 1, 2 and 4 second wait, then hands the item to the dead-letter step |
+| `fallback-path.json` | Tries a primary URL, then a fallback URL, then returns a fixed default answer |
+| `dead-letter-queue.json` | Writes a failed item to a Google Sheet and posts a Slack alert |
+| `audit-logging.json` | Masks emails, phone numbers, SSN and date of birth fields, then writes an audit row to a Google Sheet |
+| `production-error-handler.json` | Calls the four workflows above in order through Execute Workflow nodes |
 
-## Sample Payloads
+Sample payloads are in `payloads/`. Design notes are in `docs/architecture.md`. Workflow ID variables are in `docs/env-reference.md`.
 
-See `payloads/` for example request and record shapes (audit entry, dead-letter record, fallback response and retry outcomes).
+## What is implemented and what is not
 
-## Error Handling
+Implemented in the workflow files:
 
-Every workflow in this repo IS an error handling pattern. See `docs/architecture.md` for the full design rationale.
+- Retry count, wait time and dead-letter hand-off in `retry-with-backoff.json`.
+- Primary, fallback and default answers in `fallback-path.json`.
+- Masking of common email and US phone formats, and of fields whose names contain `ssn`, `social_security`, `dob` or `date_of_birth`.
+- All workflows ship inactive. No keys are stored in the files.
 
-## Multi-Platform
+Not implemented or not verified, check before use:
 
-| Platform | Coverage |
-|----------|---------|
-| n8n | Full workflow JSON (importable) |
-| Make | `docs/make-equivalent.md` — conceptual rebuild guide |
-| Zapier | `docs/zapier-equivalent.md` — conceptual rebuild guide |
+- **Not run in n8n.** The files were checked for valid JSON and placeholder values only. They were not imported or run here.
+- **Error detection in the retry loop.** The HTTP Request node uses "continue on fail". A failed call then returns an item with an `error` field and no `statusCode`, but the "Check for Error" node only checks `statusCode >= 400`. Read the output in n8n and change the check so failures really reach the retry branch.
+- **Retry counter.** "Set Retry Count" reads `retryCount` from the HTTP response item, where it no longer exists. Read it from the earlier node instead (for example `$('Initialize Retry Count')`), or the count will not go up as expected.
+- **Masking is partial.** Names, addresses and other free text are not masked. Do not log data you are not allowed to keep.
+- **URLs from the request.** `fallback-path.json` takes `primary_url` and `fallback_url`, and `retry-with-backoff.json` takes `endpoint`, from the incoming data. Fix the URLs before exposing a webhook, or any caller can make n8n fetch any URL.
+- **Workflow IDs.** `production-error-handler.json` reads the sub-workflow IDs from environment variables. Set them after import.
 
-## Contributing
+## Prerequisites
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). All contributions require the pre-submit checklist.
+- An n8n instance (self-hosted or cloud)
+- Google Sheets and Slack credentials for the dead-letter and audit workflows
+
+## Quick start
+
+Check the files (these commands were run):
+
+```bash
+git clone https://github.com/lorenzespinosa/n8n-error-handling-pattern.git
+cd n8n-error-handling-pattern
+for f in workflows/*.json payloads/*.json; do python3 -m json.tool "$f" > /dev/null || echo "Invalid JSON: $f"; done
+grep -n '"active": true' workflows/*.json || echo "all workflows inactive"
+```
+
+Expected: no "Invalid JSON" lines and `all workflows inactive`.
+
+Import into n8n (not run here):
+
+1. Import the four single-pattern workflows and note each workflow ID.
+2. Set `RETRY_WORKFLOW_ID`, `FALLBACK_WORKFLOW_ID`, `DEAD_LETTER_WORKFLOW_ID` and `AUDIT_WORKFLOW_ID` (see `docs/env-reference.md`).
+3. Import `production-error-handler.json`.
+4. Attach Google Sheets and Slack credentials and set your sheet IDs.
+5. Fix the retry checks listed above, then test with the files in `payloads/` while the workflows are inactive.
+
+## Safe use
+
+- Have a person review the dead-letter sheet before items are retried or deleted.
+- Restrict who can open the audit and dead-letter sheets. They can hold personal data even after masking.
+- Keep keys in n8n credentials, never in the workflow JSON.
+- Add your own alert for failures of these workflows themselves.
+
+## Running tests
+
+There is no test suite. CI (`.github/workflows/validate-json.yml`) checks on every push and pull request that each JSON file parses, that no file holds an API key, token or instance ID field, and that no workflow is active. The commands in the quick start run the same JSON and active checks locally.
+
+## Related projects
+
+- [n8n-ai-agent-delegator](https://github.com/lorenzespinosa/n8n-ai-agent-delegator): a routing example. Not wired into these files.
 
 ## License
 
-[MIT](./LICENSE) © 2025 Lorenz Espinosa
+MIT, see [LICENSE](LICENSE).
 
-## Related Projects
+## Need this built and supported?
 
-- [n8n-ai-agent-delegator](https://github.com/lorenzespinosa/n8n-ai-agent-delegator) — Related n8n example workflows; not a bundled integration
-
----
-
-<!-- hire-cta -->
-## About Lorenz
-
-I'm Lorenz Espinosa, an IT systems and automation consultant. This repository is public example material, not a record of client systems or results.
-
-For a general inquiry, please leave out client names, records and confidential details: [Email](mailto:renzespinosa13@gmail.com) · [Portfolio](https://lorenzespinosa.com/) · [LinkedIn](https://www.linkedin.com/in/lorenz-leslie-espinosa/).
+I set up and support automations like this for teams. See [lorenzespinosa.com](https://lorenzespinosa.com/).
