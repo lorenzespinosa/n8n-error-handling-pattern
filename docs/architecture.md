@@ -4,9 +4,9 @@
 
 Every error handling pattern in this repo follows three principles:
 
-1. **Make failures visible** — configure logging and alerts for the paths you need to monitor
-2. **Retry before giving up** — transient failures get exponential backoff
-3. **Degrade gracefully** — when all retries fail, fall back to safe defaults
+1. **Make failures visible** - configure logging and alerts for the paths you need to monitor
+2. **Retry before giving up** - transient failures get exponential backoff
+3. **Degrade gracefully** - when all retries fail, fall back to safe defaults
 
 ## Pattern Hierarchy
 

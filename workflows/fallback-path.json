@@ -144,7 +144,7 @@
       "position": [1500, 550],
       "parameters": {
         "language": "javaScript",
-        "code": "// All services are down — return cached/default data\n// In production, this would read from a local cache or return safe defaults\nreturn [{\n  json: {\n    primary_service: { status: 'unavailable', error: 'timeout or error' },\n    fallback_service: { status: 'unavailable', error: 'timeout or error' },\n    served_by: 'default_cache',\n    degraded: true,\n    data: {\n      message: 'All upstream services unavailable. Returning cached/default data.',\n      cached_at: new Date().toISOString(),\n      client_id: null,\n      name: 'N/A'\n    }\n  }\n}];"
+        "code": "// All services are down - return cached/default data\n// In production, this would read from a local cache or return safe defaults\nreturn [{\n  json: {\n    primary_service: { status: 'unavailable', error: 'timeout or error' },\n    fallback_service: { status: 'unavailable', error: 'timeout or error' },\n    served_by: 'default_cache',\n    degraded: true,\n    data: {\n      message: 'All upstream services unavailable. Returning cached/default data.',\n      cached_at: new Date().toISOString(),\n      client_id: null,\n      name: 'N/A'\n    }\n  }\n}];"
       }
     },
     {
@@ -164,7 +164,7 @@
       "typeVersion": 1,
       "position": [200, 50],
       "parameters": {
-        "content": "## Fallback Path — Graceful Degradation\n\n**Purpose:** When the primary downstream service is unavailable, fall back to a secondary service. If both fail, return cached/default data.\n\n**Flow:**\n1. Webhook receives the request\n2. Try primary service (continueOnFail = true)\n3. Check primary response status\n4. If primary OK → tag as served_by: primary\n5. If primary fails → try fallback service\n6. Check fallback response status\n7. If fallback OK → tag as served_by: fallback, degraded: true\n8. If fallback fails → return default/cached data\n9. Merge all paths into a single output\n\n**Key design:** Every path produces a response — the system never fails silently.",
+        "content": "## Fallback Path - Graceful Degradation\n\n**Purpose:** When the primary downstream service is unavailable, fall back to a secondary service. If both fail, return cached/default data.\n\n**Flow:**\n1. Webhook receives the request\n2. Try primary service (continueOnFail = true)\n3. Check primary response status\n4. If primary OK → tag as served_by: primary\n5. If primary fails → try fallback service\n6. Check fallback response status\n7. If fallback OK → tag as served_by: fallback, degraded: true\n8. If fallback fails → return default/cached data\n9. Merge all paths into a single output\n\n**Key design:** Every path produces a response - the system never fails silently.",
         "width": 420,
         "height": 300
       }

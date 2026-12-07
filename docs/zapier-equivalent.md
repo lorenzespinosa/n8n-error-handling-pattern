@@ -1,6 +1,6 @@
-# Error Handling Patterns — Zapier Equivalent
+# Error Handling Patterns - Zapier Equivalent
 
-> Conceptual rebuild guide for implementing these patterns in Zapier. Zapier has no public workflow export format — this documents the **logic** so you can rebuild the Zaps manually.
+> Conceptual rebuild guide for implementing these patterns in Zapier. Zapier has no public workflow export format - this documents the **logic** so you can rebuild the Zaps manually.
 
 ## Retry with Exponential Backoff
 
@@ -45,9 +45,9 @@
 5. Path B sub-path (fallback also fails): Code by Zapier → return cached/default data
 
 **Zapier-specific notes:**
-- Zapier Paths are the key feature — they allow conditional branching
+- Zapier Paths are the key feature - they allow conditional branching
 - "Filter" steps can check HTTP status codes from webhook responses
-- Zapier doesn't have a native "try/catch" — use Paths + Filters as the equivalent
+- Zapier doesn't have a native "try/catch" - use Paths + Filters as the equivalent
 
 ## Audit Logging
 
@@ -61,10 +61,10 @@
 3. Google Sheets: add row with masked data + timestamp + source
 
 **Zapier-specific notes:**
-- Code by Zapier supports JavaScript and Python — use whichever you're comfortable with
-- Formatter by Zapier can do simple text replacements but not regex — use Code for PII masking
+- Code by Zapier supports JavaScript and Python - use whichever you're comfortable with
+- Formatter by Zapier can do simple text replacements but not regex - use Code for PII masking
 
 ---
 
 *Last updated: August 2024*
-*These guides describe logic patterns, not UI steps. Zapier updates its interface regularly — consult Zapier's documentation for current step names and configuration.*
+*These guides describe logic patterns, not UI steps. Zapier updates its interface regularly - consult Zapier's documentation for current step names and configuration.*

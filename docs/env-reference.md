@@ -17,7 +17,7 @@ These must be set in your n8n instance for the production error handler workflow
 2. Note each workflow's ID from the n8n URL (e.g., `http://localhost:5678/workflow/123` → ID is `123`)
 3. Go to **Settings → Environment Variables** (n8n 1.x+)
 4. Add each variable above with the corresponding workflow ID
-5. Import `production-error-handler.json` — it references the sub-workflows via `$env.VARIABLE_NAME`
+5. Import `production-error-handler.json` - it references the sub-workflows via `$env.VARIABLE_NAME`
 
 ## Credential Configuration
 

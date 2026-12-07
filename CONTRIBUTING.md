@@ -1,6 +1,6 @@
 # Contributing to n8n-error-handling-pattern
 
-Thank you for contributing. This repo maintains production-quality n8n error handling patterns — contributions must meet the same bar.
+Thank you for contributing. This repo maintains production-quality n8n error handling patterns - contributions must meet the same bar.
 
 ## Before You Submit
 
@@ -14,7 +14,7 @@ Thank you for contributing. This repo maintains production-quality n8n error han
 
 ## Workflow JSON Standards
 
-- Use the `Code` node — not the deprecated `Function` node
+- Use the `Code` node - not the deprecated `Function` node
 - Pin `typeVersion` to the version you tested against
 - Set `active: false` in the root of the JSON
 - Strip instance-specific fields: `meta.instanceId`, root `id`
@@ -26,7 +26,7 @@ Thank you for contributing. This repo maintains production-quality n8n error han
 3. Add matching sample payloads in `payloads/` (success + failure paths)
 4. Update `CHANGELOG.md` with your addition
 5. Run the pre-submit checklist above
-6. Open a PR — the CI will validate JSON syntax and check for credentials
+6. Open a PR - the CI will validate JSON syntax and check for credentials
 
 ## Reporting Issues
 

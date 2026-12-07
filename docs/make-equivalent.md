@@ -1,6 +1,6 @@
-# Error Handling Patterns — Make Equivalent
+# Error Handling Patterns - Make Equivalent
 
-> Conceptual rebuild guide for implementing these patterns in Make (formerly Integromat). Not step-by-step UI instructions — Make's interface changes frequently. This documents the **logic** so you can build it yourself.
+> Conceptual rebuild guide for implementing these patterns in Make (formerly Integromat). Not step-by-step UI instructions - Make's interface changes frequently. This documents the **logic** so you can build it yourself.
 
 ## Retry with Exponential Backoff
 
@@ -15,7 +15,7 @@
 6. If retryCount >= 3 → route to Dead Letter scenario
 
 **Make-specific notes:**
-- Make has built-in retry on HTTP modules (Settings → Number of retries) — use this for simple cases
+- Make has built-in retry on HTTP modules (Settings → Number of retries) - use this for simple cases
 - For custom backoff logic, you need the Router + Sleep + Variable approach
 - Make's "Break" error handler can catch specific HTTP status codes
 
@@ -31,7 +31,7 @@
 
 **Make-specific notes:**
 - Use Make's Data Store as an alternative to Google Sheets for structured queue data
-- Data Store supports filtering and searching — better for reviewing failed items
+- Data Store supports filtering and searching - better for reviewing failed items
 
 ## Fallback Path
 
@@ -45,7 +45,7 @@
 5. Aggregator combines whichever route succeeded
 
 **Make-specific notes:**
-- Make's Router can filter by error type — route 503s differently from 401s
+- Make's Router can filter by error type - route 503s differently from 401s
 - Use "Resume" error handler to continue execution after a failed module
 
 ## Audit Logging
@@ -65,4 +65,4 @@
 ---
 
 *Last updated: August 2024*
-*These guides describe logic patterns, not UI steps. Make updates its interface regularly — consult Make's documentation for current module names and configuration.*
+*These guides describe logic patterns, not UI steps. Make updates its interface regularly - consult Make's documentation for current module names and configuration.*
