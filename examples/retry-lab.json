@@ -1,0 +1,77 @@
+{
+  "id": "RetryLabExample1",
+  "name": "Offline Retry Decision Lab",
+  "nodes": [
+    {
+      "id": "7f11f2f0-0001-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {}
+    },
+    {
+      "id": "7f11f2f0-0001-4000-8000-000000000002",
+      "name": "Order Lookup Fixtures",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [\n  {\n    json: {\n      id: 'order-immediate-200',\n      responses: [{ status: 200 }],\n    },\n  },\n  {\n    json: {\n      id: 'order-503-then-200',\n      responses: [{ status: 503 }, { status: 200 }],\n    },\n  },\n  {\n    json: {\n      id: 'order-transport-503-200',\n      responses: [\n        { error: 'fictional transport failure' },\n        { status: 503 },\n        { status: 200 },\n      ],\n    },\n  },\n  {\n    json: {\n      id: 'order-four-503s-review',\n      responses: [\n        { status: 503 },\n        { status: 503 },\n        { status: 503 },\n        { status: 503 },\n      ],\n    },\n  },\n  {\n    json: {\n      id: 'order-400-review',\n      responses: [{ status: 400 }],\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "7f11f2f0-0001-4000-8000-000000000003",
+      "name": "Retry Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 300],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const MAX_ATTEMPTS = 4;\nconst BACKOFF_SECONDS = [1, 2, 4];\n\nreturn $input.all().map(({ json: item }) => {\n  const responses = Array.isArray(item.responses) ? item.responses : [];\n  const waits = [];\n  const statusTrace = [];\n  let attempts = 0;\n  let outcome = 'review';\n  let reason = '';\n\n  while (attempts < MAX_ATTEMPTS) {\n    const response = responses[attempts];\n    attempts += 1;\n\n    if (response === undefined) {\n      statusTrace.push(null);\n      reason = `Missing response at attempt ${attempts}; manual review without success.`;\n      break;\n    }\n\n    if (response === null || typeof response !== 'object' || Array.isArray(response)) {\n      statusTrace.push(null);\n      reason = `Malformed or unknown response at attempt ${attempts}; manual review without success.`;\n      break;\n    }\n\n    const hasStatus = Object.hasOwn(response, 'status');\n    const hasError = Object.hasOwn(response, 'error');\n\n    if (!hasStatus && !hasError) {\n      statusTrace.push(null);\n      reason = `Malformed or unknown response at attempt ${attempts}; manual review without success.`;\n      break;\n    }\n\n    if (hasStatus) {\n      const status = response.status;\n      if (!Number.isInteger(status) || status < 100 || status > 599) {\n        statusTrace.push(Number.isInteger(status) ? status : null);\n        reason = `Malformed or unknown response at attempt ${attempts}; manual review without success.`;\n        break;\n      }\n\n      statusTrace.push(status);\n\n      if (status >= 200 && status <= 299) {\n        if (hasError) {\n          reason = `Response has an error field despite HTTP ${status}; manual review after attempt ${attempts}.`;\n        } else {\n          outcome = 'success';\n          reason = `HTTP ${status} succeeded on attempt ${attempts}.`;\n        }\n        break;\n      }\n\n      if (status < 500) {\n        reason = `HTTP ${status} is neither a 2xx success nor a retryable 5xx failure; manual review after attempt ${attempts}.`;\n        break;\n      }\n    } else {\n      statusTrace.push(null);\n    }\n\n    if (attempts === MAX_ATTEMPTS) {\n      reason = 'Attempt cap of 4 reached with retryable failures; manual review.';\n      break;\n    }\n\n    waits.push(BACKOFF_SECONDS[attempts - 1]);\n  }\n\n  return {\n    json: {\n      id: item.id,\n      outcome,\n      attempts,\n      waits,\n      statusTrace,\n      reason,\n    },\n  };\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Order Lookup Fixtures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Lookup Fixtures": {
+      "main": [
+        [
+          {
+            "node": "Retry Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "pinData": {},
+  "tags": [
+    {
+      "name": "error-handling"
+    },
+    {
+      "name": "retry-pattern"
+    },
+    {
+      "name": "offline-lab"
+    }
+  ]
+}

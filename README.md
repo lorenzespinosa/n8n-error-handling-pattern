@@ -1,6 +1,10 @@
 # n8n-error-handling-pattern
 
-Example n8n workflows for retry with backoff, a fallback path, a dead-letter review sheet and audit logging with basic masking. Configure credentials and test in your own n8n before use.
+When a request fails, should the workflow try again, use a fallback or leave the item for someone to review? These n8n examples show the choices. Start with a [sample failure](payloads/retry-failure.json) and the [record for review](payloads/dead-letter-record.json).
+
+**[Try the offline retry lab](examples/README.md).** Run five fictional order lookups in n8n and see when to stop retrying. The lab uses simulated responses and waits. It ran in n8n 2.48.5 with networking disabled.
+
+**The separate files in `workflows/` are for study only.** The HTTP retry example has known problems with error detection and counting attempts. Read the [limits](#what-is-implemented-and-what-is-not) before adapting them.
 
 ## Who it is for
 
@@ -10,7 +14,7 @@ n8n builders who want separate, small workflows they can study or call from thei
 
 | File | What it does |
 |---|---|
-| `retry-with-backoff.json` | Calls an HTTP endpoint, retries up to 3 times with a 1, 2 and 4 second wait, then hands the item to the dead-letter step |
+| `retry-with-backoff.json` | Intended retry sequence: wait 1, 2 and 4 seconds before routing a failed item for review. See the retry limitations below. |
 | `fallback-path.json` | Tries a primary URL, then a fallback URL, then returns a fixed default answer |
 | `dead-letter-queue.json` | Writes a failed item to a Google Sheet and posts a Slack alert |
 | `audit-logging.json` | Masks emails, phone numbers, SSN and date of birth fields, then writes an audit row to a Google Sheet |
@@ -22,14 +26,14 @@ Sample payloads are in `payloads/`. Design notes are in `docs/architecture.md`. 
 
 Implemented in the workflow files:
 
-- Retry count, wait time and dead-letter hand-off in `retry-with-backoff.json`.
+- Nodes for counting retries, waiting and handing off failed items in `retry-with-backoff.json`.
 - Primary, fallback and default answers in `fallback-path.json`.
 - Masking of common email and US phone formats, and of fields whose names contain `ssn`, `social_security`, `dob` or `date_of_birth`.
 - All workflows ship inactive. No keys are stored in the files.
 
 Not implemented or not verified, check before use:
 
-- **Not run in n8n.** The files were checked for valid JSON and placeholder values only. They were not imported or run here.
+- **Not run in n8n.** The files in `workflows/` were checked for valid JSON and placeholder values only. They were not imported or run here.
 - **Error detection in the retry loop.** The HTTP Request node uses "continue on fail". A failed call then returns an item with an `error` field and no `statusCode`, but the "Check for Error" node only checks `statusCode >= 400`. Read the output in n8n and change the check so failures really reach the retry branch.
 - **Retry counter.** "Set Retry Count" reads `retryCount` from the HTTP response item, where it no longer exists. Read it from the earlier node instead (for example `$('Initialize Retry Count')`), or the count will not go up as expected.
 - **Masking is partial.** Names, addresses and other free text are not masked. Do not log data you are not allowed to keep.
@@ -81,6 +85,6 @@ There is no test suite. CI (`.github/workflows/validate-json.yml`) checks on eve
 
 MIT, see [LICENSE](LICENSE).
 
-## Need this built and supported?
+## Implementation and support
 
-I set up and support automations like this for teams. See [lorenzespinosa.com](https://lorenzespinosa.com/).
+[Discuss a similar workflow](https://lorenzespinosa.com/#final-h). Please leave out client names, matter details and confidential information.
