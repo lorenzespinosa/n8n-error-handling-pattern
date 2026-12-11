@@ -9,6 +9,7 @@
       "position": [250, 300],
       "parameters": {
         "path": "audit-log",
+        "authentication": "headerAuth",
         "httpMethod": "POST",
         "responseMode": "onReceived"
       },
@@ -38,7 +39,7 @@
             {
               "id": "audit-id",
               "name": "id",
-              "value": "={{ 'AUD-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + String(Math.floor(Math.random()*999)+1).padStart(3,'0') }}",
+              "value": "={{ 'AUD-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + $execution.id + '-' + $itemIndex }}",
               "type": "string"
             },
             {
@@ -83,7 +84,7 @@
       "typeVersion": 4,
       "position": [1000, 300],
       "parameters": {
-        "operation": "appendOrUpdate",
+        "operation": "append",
         "documentId": {
           "__rl": true,
           "mode": "list",
@@ -97,7 +98,9 @@
         "columns": {
           "mappingMode": "autoMapInputData"
         },
-        "options": {}
+        "options": {
+          "cellFormat": "RAW"
+        }
       }
     },
     {

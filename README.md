@@ -64,7 +64,8 @@ Import into n8n (not run here):
 2. Set `RETRY_WORKFLOW_ID`, `FALLBACK_WORKFLOW_ID`, `DEAD_LETTER_WORKFLOW_ID` and `AUDIT_WORKFLOW_ID` (see `docs/env-reference.md`).
 3. Import `production-error-handler.json`.
 4. Attach Google Sheets and Slack credentials and set your sheet IDs.
-5. Fix the retry checks listed above, then test with the files in `payloads/` while the workflows are inactive.
+5. Every Webhook node requires Header Auth. Create one Header Auth credential (for example header `X-Webhook-Token` with a long random value) and attach it to each Webhook node. Requests without the header get 403.
+6. Fix the retry checks listed above, then test with the files in `payloads/` while the workflows are inactive.
 
 ## Safe use
 
