@@ -39,7 +39,7 @@
             {
               "id": "audit-id",
               "name": "id",
-              "value": "={{ 'AUD-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + $execution.id }}",
+              "value": "={{ 'AUD-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + $execution.id + '-' + $itemIndex }}",
               "type": "string"
             },
             {
