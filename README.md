@@ -4,7 +4,9 @@ When a request fails, should the workflow try again, use a fallback or leave the
 
 **[Try the offline retry lab](examples/README.md).** Run five fictional order lookups in n8n and see when to stop retrying. The lab uses simulated responses and waits. It ran in n8n 2.48.5 with networking disabled.
 
-**The separate files in `workflows/` are for study only.** The HTTP retry example has known problems with error detection and counting attempts. Read the [limits](#what-is-implemented-and-what-is-not) before adapting them.
+**Try it without n8n.** Run `node --test test/retry-workflow.test.mjs` with Node.js 24 from this checkout. A 400 stops after one request. Four 503 responses use the full 1, 2 and 4 second schedule and leave one item for review. The test follows the exported workflow with simulated responses and waits.
+
+**The separate files in `workflows/` are for study only.** Read the [limits](#what-is-implemented-and-what-is-not) before adapting them.
 
 ## Who it is for
 
@@ -14,7 +16,7 @@ n8n builders who want separate, small workflows they can study or call from thei
 
 | File | What it does |
 |---|---|
-| `retry-with-backoff.json` | Intended retry sequence: wait 1, 2 and 4 seconds before routing a failed item for review. See the retry limitations below. |
+| `retry-with-backoff.json` | One initial request and up to three retries after 1, 2 and 4 seconds. A fourth failure produces a review item. |
 | `fallback-path.json` | Tries a primary URL, then a fallback URL, then returns a fixed default answer |
 | `dead-letter-queue.json` | Writes a failed item to a Google Sheet and posts a Slack alert |
 | `audit-logging.json` | Masks emails, phone numbers, SSN and date of birth fields, then writes an audit row to a Google Sheet |
@@ -26,18 +28,19 @@ Sample payloads are in `payloads/`. Design notes are in `docs/architecture.md`. 
 
 Implemented in the workflow files:
 
-- Nodes for counting retries, waiting and handing off failed items in `retry-with-backoff.json`.
+- `retry-with-backoff.json` handles one lookup per execution. **Retry Decision** restores the original payload and counts its own runs (`$runIndex`). A numeric 2xx status succeeds unless the response or body contains an `error` field, or the body reports `success: false`.
+- Retry only a transport error without a status, HTTP 408, 429 or 5xx. Other failures go straight to review. **Route to Dead Letter** returns the original payload and retry count. It does not write to a queue.
 - Primary, fallback and default answers in `fallback-path.json`.
 - Masking of common email and US phone formats, and of fields whose names contain `ssn`, `social_security`, `dob` or `date_of_birth`.
 - All workflows ship inactive. No keys are stored in the files.
 
 Not implemented or not verified, check before use:
 
-- **Not run in n8n.** The files in `workflows/` were checked for valid JSON and placeholder values only. They were not imported or run here.
-- **Error detection in the retry loop.** The HTTP Request node uses "continue on fail". A failed call then returns an item with an `error` field and no `statusCode`, but the "Check for Error" node only checks `statusCode >= 400`. Read the output in n8n and change the check so failures really reach the retry branch.
-- **Retry counter.** "Set Retry Count" reads `retryCount` from the HTTP response item, where it no longer exists. Read it from the earlier node instead (for example `$('Initialize Retry Count')`), or the count will not go up as expected.
+- **Runtime checks.** In an isolated n8n 2.48.5 instance, a JSON POST to the webhook triggered a GET to the configured local service. A 429 led to a second GET about one second later, which returned 200. Neither GET sent a body. In separate runs with a manual trigger, four 503 responses led to review after waits of about 1, 2 and 4 seconds. No external services or other workflows were tested.
+- **Lookup target.** Set the URL in **HTTP Request** to your own test service before running it. The `.invalid` placeholder is not a working API. A webhook POST supplies the data to keep for review, not the lookup address. Every attempt uses the configured GET without a request body.
+- **Retry policy.** Unlike the offline lab, the HTTP example also retries 408 and 429. Its fixed waits do not follow `Retry-After`. Adapt the policy to the API before use. Retry only operations safe to repeat. This example keeps the original payload for review, not as an outgoing request body.
 - **Masking is partial.** Names, addresses and other free text are not masked. Do not log data you are not allowed to keep.
-- **URLs from the request.** `fallback-path.json` takes `primary_url` and `fallback_url`, and `retry-with-backoff.json` takes `endpoint`, from the incoming data. Fix the URLs before exposing a webhook, or any caller can make n8n fetch any URL.
+- **Fallback URLs.** Configure fixed test URLs for `fallback-path.json` before using it. This separate example expects `primary_url` and `fallback_url` values.
 - **Workflow IDs.** `production-error-handler.json` reads the sub-workflow IDs from environment variables. Set them after import.
 
 ## Prerequisites
@@ -60,11 +63,11 @@ Expected: no "Invalid JSON" lines and `all workflows inactive`.
 
 Import into n8n (not run here):
 
-1. Import the four single-pattern workflows and note each workflow ID.
+1. Import the four single-pattern workflows and note each workflow ID. Set the retry workflow’s **HTTP Request** URL to a test lookup you control.
 2. Set `RETRY_WORKFLOW_ID`, `FALLBACK_WORKFLOW_ID`, `DEAD_LETTER_WORKFLOW_ID` and `AUDIT_WORKFLOW_ID` (see `docs/env-reference.md`).
 3. Import `production-error-handler.json`.
 4. Attach Google Sheets and Slack credentials and set your sheet IDs.
-5. Fix the retry checks listed above, then test with the files in `payloads/` while the workflows are inactive.
+5. Check the limits above and use synthetic data in an isolated test environment. Inactive workflows can still make requests when run manually.
 
 ## Safe use
 
@@ -75,7 +78,7 @@ Import into n8n (not run here):
 
 ## Running tests
 
-There is no test suite. CI (`.github/workflows/validate-json.yml`) checks on every push and pull request that each JSON file parses, that no file holds an API key, token or instance ID field, and that no workflow is active. The commands in the quick start run the same JSON and active checks locally.
+Run `node --test test/*.test.mjs` with Node.js 24. The offline tests cover the lab and execute the HTTP workflow's Code nodes with synthetic items, following the exported branches and recording planned waits. They do not start n8n, send requests or sleep. CI (`.github/workflows/validate-json.yml`) checks JSON syntax, selected credential fields and activation flags separately.
 
 ## Related projects
 
@@ -87,4 +90,4 @@ MIT, see [LICENSE](LICENSE).
 
 ## Implementation and support
 
-[Discuss a similar workflow](https://lorenzespinosa.com/#final-h). Please leave out client names, matter details and confidential information.
+[Discuss a similar workflow](https://lorenzespinosa.com/#contact). Please leave out client names, matter details and confidential information.
