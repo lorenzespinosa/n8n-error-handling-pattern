@@ -9,6 +9,7 @@
       "position": [250, 300],
       "parameters": {
         "path": "dead-letter",
+        "authentication": "headerAuth",
         "httpMethod": "POST",
         "responseMode": "onReceived"
       },
@@ -22,7 +23,7 @@
       "position": [500, 300],
       "parameters": {
         "language": "javaScript",
-        "code": "const input = $input.first().json;\nconst now = new Date();\nconst dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');\nconst seq = String(Math.floor(Math.random() * 999) + 1).padStart(3, '0');\n\nreturn [{\n  json: {\n    id: `DL-${dateStr}-${seq}`,\n    timestamp: now.toISOString(),\n    source_workflow: input.source_workflow || 'unknown',\n    source_node: input.source_node || 'unknown',\n    error_type: input.error_type || 'UNKNOWN',\n    error_message: input.error_message || input.message || 'No error message provided',\n    original_payload: input.original_payload || input.body || {},\n    retry_count: input.retries_exhausted || input.retry_count || 0,\n    status: 'pending_review'\n  }\n}];"
+        "code": "const input = $input.first().json;\nconst now = new Date();\nconst dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');\n\nreturn [{\n  json: {\n    id: `DL-${dateStr}-${$execution.id}`,\n    timestamp: now.toISOString(),\n    source_workflow: input.source_workflow || 'unknown',\n    source_node: input.source_node || 'unknown',\n    error_type: input.error_type || 'UNKNOWN',\n    error_message: input.error_message || input.message || 'No error message provided',\n    original_payload: input.original_payload || input.body || {},\n    retry_count: input.retries_exhausted || input.retry_count || 0,\n    status: 'pending_review'\n  }\n}];"
       }
     },
     {
@@ -32,7 +33,7 @@
       "typeVersion": 4,
       "position": [750, 300],
       "parameters": {
-        "operation": "appendOrUpdate",
+        "operation": "append",
         "documentId": {
           "__rl": true,
           "mode": "list",
@@ -46,7 +47,9 @@
         "columns": {
           "mappingMode": "autoMapInputData"
         },
-        "options": {}
+        "options": {
+          "cellFormat": "RAW"
+        }
       }
     },
     {

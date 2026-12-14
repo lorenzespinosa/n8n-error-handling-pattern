@@ -9,6 +9,7 @@
       "position": [250, 300],
       "parameters": {
         "path": "fallback-test",
+        "authentication": "headerAuth",
         "httpMethod": "POST",
         "responseMode": "lastNode"
       },

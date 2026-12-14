@@ -37,3 +37,20 @@ jobs:
             echo "ERROR: Workflow JSON has active: true. Templates must have active: false."
             exit 1
           fi
+      - name: Check webhook authentication
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys
+          bad = []
+          for path in sorted(glob.glob("workflows/*.json")):
+              for node in json.load(open(path)).get("nodes", []):
+                  if node.get("type") != "n8n-nodes-base.webhook":
+                      continue
+                  auth = (node.get("parameters") or {}).get("authentication", "none")
+                  if auth not in ("headerAuth", "basicAuth", "jwtAuth"):
+                      bad.append(f"{path}: {node.get('name')} (authentication: {auth})")
+          if bad:
+              print("ERROR: Webhook nodes without authentication:\n" + "\n".join(bad))
+              sys.exit(1)
+          print("all webhooks require authentication")
+          PY
